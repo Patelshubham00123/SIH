@@ -1,0 +1,8 @@
+{
+  "name": "bharat-yatra-sih",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SIH travel and tourism prototype",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

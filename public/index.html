@@ -1,0 +1,1262 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bharat Yatra | Smart India Tourism Assistant & Safety Platform</title>
+  <meta name="description" content="Bharat Yatra - Smart India Tourism Assistant for SIH Problem Statement 26204. Discover hotels, plan personalised itineraries, book verified guides, navigate interactive maps, and stay safe with 24x7 Tourist SOS.">
+  
+  <!-- Google Fonts: Playfair Display + Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  
+  <!-- MapLibre GL JS CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
+  <!-- Leaflet GIS Fallback Engine CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+
+  <!-- Application Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- SIH 2026 Evaluation Control Bar -->
+  <aside class="demo-bar" aria-label="SIH Evaluation Quick Test Bar">
+    <div class="demo-bar-inner">
+      <div class="demo-badge-wrap">
+        <span class="demo-badge">🇮🇳 SIH PS-26204</span>
+        <span class="demo-title">Judge Quick Test Suite:</span>
+      </div>
+      <div class="demo-actions">
+        <button class="demo-btn" data-scenario="jaipur-medical" title="Test Jaipur Medical Dispatch">🏥 Jaipur Medical</button>
+        <button class="demo-btn" data-scenario="leh-stranded" title="Test High Altitude Rescue in Ladakh">🏔️ Leh High-Altitude</button>
+        <button class="demo-btn" data-scenario="goa-safety" title="Test Goa Women Safety Patrol">🛡️ Goa Women Safety</button>
+        <button class="demo-btn" data-scenario="western-corridor" title="Load Western Highway Multi-City Route">🛣️ NH-48 Route</button>
+        <button class="demo-btn" data-scenario="season-shuffle" title="Run Season Shuffle for Current Month">🔀 Season Shuffle</button>
+        <button class="demo-btn demo-btn-reset" id="demo-reset" title="Reset Demo State">↺ Reset Demo</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Sticky Header -->
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home" aria-label="Bharat Yatra Home">
+        <div class="brand-text">
+          <span class="brand-main">भारत <span>Yatra</span></span>
+          <span class="brand-tagline">Smart Tourism Assistant</span>
+        </div>
+      </a>
+
+      <!-- Quick Destination Search -->
+      <div class="header-search-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="quick-dest-search" list="dest-datalist" placeholder="Jump to destination (e.g. Jaipur, Goa, Munnar, Varanasi)..." aria-label="Search destinations">
+        <datalist id="dest-datalist">
+          <option value="Jaipur">Rajasthan</option>
+          <option value="Goa">Goa</option>
+          <option value="Munnar">Kerala</option>
+          <option value="Varanasi">Uttar Pradesh</option>
+          <option value="Leh-Ladakh">Ladakh</option>
+          <option value="Hampi">Karnataka</option>
+          <option value="Udaipur">Rajasthan</option>
+          <option value="Rishikesh">Uttarakhand</option>
+          <option value="Amritsar">Punjab</option>
+          <option value="Darjeeling">West Bengal</option>
+          <option value="Agra">Uttar Pradesh</option>
+          <option value="Andaman Islands">Andaman & Nicobar</option>
+        </datalist>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="main-nav" aria-label="Primary Navigation">
+        <a href="#stays-block">Stays</a>
+        <a href="#planner">Plan Trip</a>
+        <a href="#discover">Destinations</a>
+        <a href="#guides">Guides</a>
+        <a href="#navigator">Map Navigator</a>
+        <a href="#multi-route">Route Planner</a>
+        <a href="#safety">Safety Hub</a>
+      </nav>
+
+      <!-- Header Right Controls -->
+      <div class="header-controls">
+        <!-- Language Selector -->
+        <div class="lang-dropdown-wrap">
+          <select id="lang-selector" aria-label="Select Language" class="lang-select">
+            <option value="en">🌐 English</option>
+            <option value="hi">🇮🇳 हिन्दी</option>
+            <option value="bn">🇮🇳 বাংলা</option>
+            <option value="ta">🇮🇳 தமிழ்</option>
+            <option value="te">🇮🇳 తెలుగు</option>
+            <option value="mr">🇮🇳 मराठी</option>
+            <option value="gu">🇮🇳 ગુજરાતી</option>
+          </select>
+        </div>
+
+        <!-- Saved Trips / Profile Drawer Button -->
+        <button id="saved-trips-btn" class="header-icon-btn" aria-label="View Saved Trips">
+          <span>💼</span>
+          <span class="btn-label">My Trips</span>
+          <span id="saved-trips-badge" class="badge-count hidden">0</span>
+        </button>
+
+        <!-- High-Contrast Emergency SOS Button -->
+        <button id="header-sos-btn" class="header-sos-pill" aria-label="Open 24x7 Emergency SOS">
+          <span class="sos-dot-live"></span>
+          <span class="sos-btn-text">🚨 Emergency SOS</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main id="home">
+
+    <!-- HERO SECTION -->
+    <section class="hero-section" id="hero">
+      <div class="hero-bg-overlay"></div>
+      <div class="hero-content">
+        <div class="hero-text-block">
+          <div class="hero-eyebrow-pill">
+            <span class="gold-star">✦</span> SMART INDIA TOURISM PLATFORM · PS 26204
+          </div>
+          <h1 class="hero-headline">See India, <em>your way.</em></h1>
+          <p class="hero-lead">Plan meaningful, safe and personalised journeys across India. Discover verified stays, local guides, seamless routes, and instant 24x7 tourist emergency support.</p>
+          
+          <div class="hero-journey-strip">
+            <span class="step-badge">Stay</span>
+            <span class="step-arrow">→</span>
+            <span class="step-badge">Plan</span>
+            <span class="step-arrow">→</span>
+            <span class="step-badge">Travel</span>
+            <span class="step-arrow">→</span>
+            <span class="step-badge">Explore</span>
+            <span class="step-arrow">→</span>
+            <span class="step-badge step-safety">Stay Safe</span>
+          </div>
+
+          <div class="hero-cta-group">
+            <a class="button button-gold" href="#planner">✦ Build My Itinerary</a>
+            <a class="button button-glass" href="#discover">Explore Destinations ↓</a>
+            <button id="hero-sos-trigger" class="button button-danger-subtle">🚨 Quick SOS</button>
+          </div>
+        </div>
+
+        <!-- Floating Glass Trip Card (Interactive Sample Preview) -->
+        <div class="hero-floating-card-wrap">
+          <div class="glass-card hero-trip-card" id="hero-sample-card">
+            <div class="trip-card-header">
+              <span class="pill-badge pill-gold">Live Trip Preview</span>
+              <span class="pill-badge pill-safe">● 112 Safety Active</span>
+            </div>
+            <div class="trip-card-hero">
+              <h3 id="sample-dest-name">Jaipur Heritage & Amber Trail</h3>
+              <p id="sample-dest-meta">Rajasthan · 4 Days · Couple Explorer</p>
+            </div>
+            <div class="trip-card-details">
+              <div class="trip-stat">
+                <small>Est. Budget</small>
+                <strong>₹14,000</strong>
+              </div>
+              <div class="trip-stat">
+                <small>Stay Type</small>
+                <strong>Heritage Haveli</strong>
+              </div>
+              <div class="trip-stat">
+                <small>Verified Guide</small>
+                <strong>Ananya S. ★ 4.9</strong>
+              </div>
+            </div>
+            <div class="trip-card-footer">
+              <button class="button button-sm button-primary full-width" onclick="loadDestinationIntoPlanner('jaipur')">Customize This Itinerary →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- THREE IMMERSIVE STORYTELLING BLOCKS -->
+    <section class="story-section" id="storytelling-blocks">
+      <!-- Story Block 1: Hotels -->
+      <article class="story-block story-hotels" id="stays-block">
+        <div class="story-backdrop" style="background-image: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1600&q=85');"></div>
+        <div class="story-overlay"></div>
+        <div class="story-content">
+          <span class="story-eyebrow">STAY IN AUTHENTIC INDIA</span>
+          <h2 class="story-title">Hotels</h2>
+          <p class="story-subtitle">Find stays that feel right.</p>
+          <p class="story-desc">From 300-year-old royal Rajasthani havelis and serene Kerala backwater houseboats to mountain tea estate cottages and certified sustainable eco-resorts. Every property verified for hygiene, comfort, and traveler security.</p>
+          <div class="story-tags">
+            <span class="chip-glass">🏰 Heritage Havelis</span>
+            <span class="chip-glass">🌿 Eco Plantations</span>
+            <span class="chip-glass">🏡 Local Homestays</span>
+            <span class="chip-glass">🛡️ Safety Verified</span>
+          </div>
+          <a class="button button-gold-outline" href="#planner">Find stays for my trip →</a>
+        </div>
+      </article>
+
+      <!-- Story Block 2: Travel -->
+      <article class="story-block story-travel" id="travel-block">
+        <div class="story-backdrop" style="background-image: url('https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1600&q=85');"></div>
+        <div class="story-overlay"></div>
+        <div class="story-content">
+          <span class="story-eyebrow">EFFORTLESS NAVIGATION</span>
+          <h2 class="story-title">Travel</h2>
+          <p class="story-subtitle">Plan every mile with confidence.</p>
+          <p class="story-desc">Connect cities with smart multi-stop route optimization, real-time highway patrol checkpoints, roadside amenities, EV charging networks, and weather advisory alerts. Travel seamlessly whether by road, rail, or air.</p>
+          <div class="story-tags">
+            <span class="chip-glass">🛣️ Multi-Stop Route Optimization</span>
+            <span class="chip-glass">⚡ EV Charging Network</span>
+            <span class="chip-glass">⛽ Highway Rest Plazas</span>
+            <span class="chip-glass">👮 Highway Patrol Posts</span>
+          </div>
+          <a class="button button-gold-outline" href="#multi-route">Explore Route Planner →</a>
+        </div>
+      </article>
+
+      <!-- Story Block 3: Other Things -->
+      <article class="story-block story-other" id="experiences-block">
+        <div class="story-backdrop" style="background-image: url('https://images.unsplash.com/photo-1561361513-2d000a50f0dc?auto=format&fit=crop&w=1600&q=85');"></div>
+        <div class="story-overlay"></div>
+        <div class="story-content">
+          <span class="story-eyebrow">IMMERSIVE EXPERIENCES</span>
+          <h2 class="story-title">Other things</h2>
+          <p class="story-subtitle">Discover guides, food, culture, activities, and local experiences.</p>
+          <p class="story-desc">Unlock sacred morning Ganga boat chants in Varanasi, culinary street food safaris in Old Delhi, tea leaf picking in Darjeeling, coracle rides in Hampi, and certified local guides who breathe life into every monument.</p>
+          <div class="story-tags">
+            <span class="chip-glass">🧭 Government Certified Guides</span>
+            <span class="chip-glass">🍲 Authentic Culinary Trails</span>
+            <span class="chip-glass">🎨 Folk Crafts & Block Printing</span>
+            <span class="chip-glass">🪔 Spiritual Rituals</span>
+          </div>
+          <a class="button button-gold-outline" href="#guides">Meet Verified Guides →</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- SMART ITINERARY PLANNER -->
+    <section class="section-wrap planner-section" id="planner">
+      <div class="section-header text-center">
+        <span class="section-eyebrow">AI-POWERED SMART ITINERARY ENGINE</span>
+        <h2 class="section-title">Build your India itinerary</h2>
+        <p class="section-desc">Generate a precise, location-correct day-by-day plan with valid nearby attractions, budget breakdowns, curated stays, and integrated safety checkpoints.</p>
+      </div>
+
+      <div class="planner-card glass-panel">
+        <form id="trip-form" class="planner-form">
+          <!-- Row 1: Locations -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label for="start-location" class="form-label">
+                <span>📍 Starting Location / Current City</span>
+              </label>
+              <div class="input-with-action">
+                <input type="text" id="start-location" placeholder="e.g. New Delhi, Mumbai, or current location" value="New Delhi">
+                <button type="button" id="use-gps-start-btn" class="input-action-btn" title="Use Device GPS Location">📍 Use GPS</button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="destination-select" class="form-label">
+                <span>🎯 Main Destination</span>
+              </label>
+              <select id="destination-select" class="form-select" required>
+                <option value="jaipur">Jaipur (Rajasthan)</option>
+                <option value="goa">Goa (Coastal & Heritage)</option>
+                <option value="munnar">Munnar (Kerala)</option>
+                <option value="varanasi">Varanasi (Uttar Pradesh)</option>
+                <option value="leh">Leh-Ladakh (Himalayas)</option>
+                <option value="hampi">Hampi (Karnataka)</option>
+                <option value="udaipur">Udaipur (Rajasthan)</option>
+                <option value="rishikesh">Rishikesh (Uttarakhand)</option>
+                <option value="amritsar">Amritsar (Punjab)</option>
+                <option value="darjeeling">Darjeeling (West Bengal)</option>
+                <option value="agra">Agra (Uttar Pradesh)</option>
+                <option value="andaman">Andaman & Nicobar Islands</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Nearby Places Filter -->
+          <div class="nearby-control-box">
+            <div class="nearby-toggle-row">
+              <label class="toggle-container">
+                <input type="checkbox" id="include-nearby-toggle" checked>
+                <span class="toggle-slider"></span>
+                <span class="toggle-label">Include Valid Nearby Places (e.g. Sarnath for Varanasi, Amer for Jaipur)</span>
+              </label>
+            </div>
+            <div class="nearby-distance-chips" id="nearby-distance-group">
+              <span class="chip-label">Max Detour Distance:</span>
+              <button type="button" class="dist-chip" data-dist="10">10 km</button>
+              <button type="button" class="dist-chip" data-dist="25">25 km</button>
+              <button type="button" class="dist-chip active" data-dist="50">50 km</button>
+              <button type="button" class="dist-chip" data-dist="100">100 km</button>
+            </div>
+          </div>
+
+          <!-- Row 3: Days & Group & Budget -->
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label for="trip-days" class="form-label">
+                <span>📅 Number of Days: <strong id="days-val-display">3 Days</strong></span>
+              </label>
+              <input type="range" id="trip-days" min="1" max="14" value="3" class="form-range">
+            </div>
+
+            <div class="form-group">
+              <label for="travel-group" class="form-label">
+                <span>👥 Travel Group</span>
+              </label>
+              <select id="travel-group" class="form-select">
+                <option value="solo">Solo Traveler</option>
+                <option value="couple" selected>Couple</option>
+                <option value="friends">Friends Group</option>
+                <option value="family">Family with Kids</option>
+                <option value="senior">Senior-Friendly</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">
+                <span>💰 Budget Tier & Est. Total</span>
+              </label>
+              <div class="budget-tier-chips">
+                <button type="button" class="budget-chip" data-tier="budget">Budget</button>
+                <button type="button" class="budget-chip active" data-tier="comfort">Comfort</button>
+                <button type="button" class="budget-chip" data-tier="luxury">Luxury</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 4: Interests Multi-Select -->
+          <div class="form-group">
+            <label class="form-label">
+              <span>🌟 Select Travel Interests (Multi-select)</span>
+            </label>
+            <div class="interests-grid" id="interests-container">
+              <label class="interest-pill active">
+                <input type="checkbox" name="interest" value="heritage" checked>
+                <span>🏰 Heritage & History</span>
+              </label>
+              <label class="interest-pill active">
+                <input type="checkbox" name="interest" value="food" checked>
+                <span>🍲 Food & Street Gastronomy</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="nature">
+                <span>🌿 Nature & Hills</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="adventure">
+                <span>🧗 Outdoor Adventure</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="spiritual">
+                <span>🪔 Spiritual & Ghats</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="beach">
+                <span>🏖️ Beach & Coastal</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="shopping">
+                <span>🛍️ Local Crafts & Bazaars</span>
+              </label>
+              <label class="interest-pill">
+                <input type="checkbox" name="interest" value="wildlife">
+                <span>🐅 Wildlife & Birding</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Row 5: Preferences & Accessibility -->
+          <div class="form-grid-4">
+            <div class="form-group">
+              <label for="pref-stay" class="form-label"><span>🏨 Stay Type</span></label>
+              <select id="pref-stay" class="form-select">
+                <option value="hotel" selected>Boutique Hotel</option>
+                <option value="haveli">Heritage Haveli</option>
+                <option value="homestay">Eco Homestay</option>
+                <option value="hostel">Social Hostel</option>
+                <option value="resort">Luxury Resort</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="pref-transport" class="form-label"><span>🚗 Transport</span></label>
+              <select id="pref-transport" class="form-select">
+                <option value="car" selected>Private Cab / Car</option>
+                <option value="train">Indian Railways</option>
+                <option value="flight">Flight + Local Taxi</option>
+                <option value="bus">Volvo Highway Bus</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="pref-route" class="form-label"><span>🛣️ Route Style</span></label>
+              <select id="pref-route" class="form-select">
+                <option value="scenic" selected>Scenic & Panoramic</option>
+                <option value="fastest">Fastest Expressway</option>
+                <option value="safest">Safest (24x7 Checkpoints)</option>
+                <option value="cheapest">Cheapest (Zero Tolls)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="pref-accessibility" class="form-label"><span>♿ Accessibility</span></label>
+              <select id="pref-accessibility" class="form-select">
+                <option value="standard" selected>Standard Travel</option>
+                <option value="wheelchair">Wheelchair Accessible</option>
+                <option value="senior">Senior-Paced (Minimal stairs)</option>
+                <option value="vegetarian">Pure Vegetarian / Satvik</option>
+                <option value="child">Child / Toddler Friendly</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="planner-submit-row">
+            <button type="submit" class="button button-gold button-lg" id="generate-itinerary-btn">
+              <span class="btn-sparkle">✦</span> Generate My India Itinerary
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Generated Itinerary Result Display -->
+      <div id="itinerary-result" class="itinerary-result-container hidden" aria-live="polite">
+        <!-- Dynamically injected via JavaScript -->
+      </div>
+    </section>
+
+    <!-- PLACES WORTH THE JOURNEY (10+ Image Cards + Season Shuffle) -->
+    <section class="section-wrap destinations-section" id="discover">
+      <div class="section-header text-center">
+        <span class="section-eyebrow">ICONIC DESTINATIONS</span>
+        <h2 class="section-title">Places worth the journey</h2>
+        <p class="section-desc">Handpicked regions with real-time seasonal suitability, estimated daily costs, and curated safety desks.</p>
+      </div>
+
+      <!-- Destination Filters + Season Shuffle -->
+      <div class="destinations-filter-bar">
+        <button class="dest-filter-btn active" data-cat="all">All places</button>
+        <button class="dest-filter-btn" data-cat="best-this-month">⭐ Best this month</button>
+        <button class="dest-filter-btn" data-cat="beach">🏖️ Beach</button>
+        <button class="dest-filter-btn" data-cat="heritage">🏰 Heritage</button>
+        <button class="dest-filter-btn" data-cat="nature">🌿 Nature</button>
+        <button class="dest-filter-btn" data-cat="spiritual">🪔 Spiritual</button>
+        <button class="dest-filter-btn" data-cat="adventure">🏔️ Adventure</button>
+        <button class="dest-filter-btn shuffle-btn" id="season-shuffle-btn" title="Reorder destinations matching current climate season">
+          <span class="shuffle-icon">🔀</span> Season Shuffle
+        </button>
+      </div>
+
+      <!-- Season Shuffle Status Banner -->
+      <div id="season-banner" class="season-banner hidden">
+        <span class="season-badge">🌤️ CURRENT SEASON MATCH</span>
+        <span id="season-banner-text">Showing destinations best visited in the current month with ideal weather and festivals.</span>
+      </div>
+
+      <!-- Destinations Grid -->
+      <div id="destinations-grid" class="destinations-grid">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </section>
+
+    <!-- LIVE VERIFIED LOCAL GUIDES -->
+    <section class="section-wrap guides-section" id="guides">
+      <div class="section-header">
+        <div>
+          <span class="section-eyebrow">LOCAL COMMUNITY VOICES</span>
+          <h2 class="section-title">Live verified local guides</h2>
+          <p class="section-desc">Connect with certified, background-checked community guides across India for architecture, culinary tours, folklore, and high-altitude trails.</p>
+        </div>
+        <div class="guide-city-filter">
+          <label for="guide-city-select">Filter by Destination:</label>
+          <select id="guide-city-select" class="form-select sm">
+            <option value="all">All India (Verified)</option>
+            <option value="jaipur">Jaipur</option>
+            <option value="varanasi">Varanasi</option>
+            <option value="munnar">Munnar</option>
+            <option value="leh-ladakh">Leh-Ladakh</option>
+            <option value="goa">Goa</option>
+            <option value="hampi">Hampi</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="guides-grid" class="guides-grid">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- INDIA TRAVEL NAVIGATOR MAP (MapLibre GL JS) -->
+    <section class="section-wrap map-section" id="navigator">
+      <div class="section-header text-center">
+        <span class="section-eyebrow">PRECISION GEOSPATIAL PLATFORM</span>
+        <h2 class="section-title">India Travel Navigator Map</h2>
+        <p class="section-desc">Explore verified hotels, hospitals, police booths, fuel stations, EV chargers, attractions, and local guide meeting points on an interactive high-contrast map.</p>
+      </div>
+
+      <div class="map-module-container glass-panel">
+        <!-- Map Top Control Bar -->
+        <div class="map-controls-bar">
+          <div class="map-search-box">
+            <span class="search-ico">📍</span>
+            <input type="text" id="map-poi-search" placeholder="Search POIs near you or on map...">
+          </div>
+
+          <div class="map-radius-selector">
+            <span class="label">Radius:</span>
+            <button class="radius-chip" data-radius="1">1 km</button>
+            <button class="radius-chip active" data-radius="3">3 km</button>
+            <button class="radius-chip" data-radius="5">5 km</button>
+          </div>
+
+          <div class="map-open-toggle">
+            <label class="toggle-container sm">
+              <input type="checkbox" id="map-open-now-toggle">
+              <span class="toggle-slider"></span>
+              <span class="toggle-label">Open Now</span>
+            </label>
+          </div>
+
+          <div class="map-gps-status" id="map-gps-indicator">
+            <span class="gps-dot"></span>
+            <span id="map-gps-text">GPS: Ready</span>
+          </div>
+        </div>
+
+        <!-- Layer Filter Chips -->
+        <div class="map-layer-chips">
+          <button class="layer-chip active" data-cat="all">All Layers</button>
+          <button class="layer-chip" data-cat="attraction">🏛️ Sights</button>
+          <button class="layer-chip" data-cat="restaurant">🍽️ Food</button>
+          <button class="layer-chip" data-cat="police">👮 Police (112)</button>
+          <button class="layer-chip" data-cat="hospital">🏥 Hospitals</button>
+          <button class="layer-chip" data-cat="ev_charging">⚡ EV Charging</button>
+          <button class="layer-chip" data-cat="petrol">⛽ Fuel & Air</button>
+          <button class="layer-chip" data-cat="railway">🚆 Transit Stations</button>
+        </div>
+
+        <!-- Map Main Work Area: Side Panel + Map Canvas -->
+        <div class="map-layout">
+          <!-- Nearby POI Side Panel -->
+          <aside class="map-side-panel" id="map-side-panel">
+            <div class="side-panel-header">
+              <h4 id="side-panel-title">Nearby Places (3 km)</h4>
+              <span id="poi-count-badge" class="count-badge">0 Found</span>
+            </div>
+            <div class="poi-list" id="poi-results-list">
+              <!-- Dynamically populated via JS -->
+            </div>
+          </aside>
+
+          <!-- MapLibre GL Map Canvas Container -->
+          <div class="map-canvas-wrap">
+            <div id="maplibre-container" class="maplibre-map"></div>
+            
+            <!-- Map Floating Buttons -->
+            <div class="map-floating-controls">
+              <button id="map-recenter-btn" class="map-action-btn" title="Recenter to Live GPS Location">🎯</button>
+              <button id="map-reset-north-btn" class="map-action-btn" title="Reset North Rotation">🧭</button>
+              <button id="map-zoom-in-btn" class="map-action-btn" title="Zoom In">＋</button>
+              <button id="map-zoom-out-btn" class="map-action-btn" title="Zoom Out">－</button>
+            </div>
+
+            <!-- Road / Boundary Attribution Overlay -->
+            <div class="map-data-badge">
+              <span>Map data © OpenStreetMap contributors · Official Survey of India compliance standard</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Route Navigation Bar -->
+        <div class="map-route-info-bar" id="map-route-bar">
+          <div class="route-info-item">
+            <small>Active Corridor</small>
+            <strong id="nav-corridor-name">NH-48 Golden Highway Corridor</strong>
+          </div>
+          <div class="route-info-item">
+            <small>Remaining Distance</small>
+            <strong id="nav-distance-text">342 km</strong>
+          </div>
+          <div class="route-info-item">
+            <small>Est. Drive Time</small>
+            <strong id="nav-eta-text">5 hrs 15 min</strong>
+          </div>
+          <div class="route-info-item">
+            <small>Current Road</small>
+            <strong id="nav-current-road">National Highway 48 (Vadodara Express link)</strong>
+          </div>
+          <div class="route-info-item">
+            <small>Next Recommended Action</small>
+            <strong id="nav-next-action" class="highlight-green">Rest Plaza & EV Bay 14 km ahead</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MULTI-CITY ROUTE PLANNER -->
+    <section class="section-wrap multi-route-section" id="multi-route">
+      <div class="section-header text-center">
+        <span class="section-eyebrow">INTER-CITY HIGHWAY PLANNER</span>
+        <h2 class="section-title">Multi-city route planner</h2>
+        <p class="section-desc">Plan continuous multi-stop journeys across states with segment distance calculations, driving times, toll estimates, and recommended trip duration.</p>
+      </div>
+
+      <div class="multi-route-card glass-panel">
+        <!-- Preset Route Buttons -->
+        <div class="route-presets-row">
+          <span class="preset-label">Quick Popular Circuits:</span>
+          <button class="preset-btn active" data-preset="western">🛣️ Western Highway: Ahmedabad → Vadodara → Surat → Mumbai → Pune</button>
+          <button class="preset-btn" data-preset="golden-triangle">🏰 Golden Triangle: Delhi → Agra → Jaipur</button>
+          <button class="preset-btn" data-preset="southern-spice">🌿 South Spice: Bengaluru → Mysuru → Coorg → Wayanad → Munnar → Kochi</button>
+        </div>
+
+        <div class="route-builder-grid">
+          <!-- Left: Stop Manager Form -->
+          <div class="route-stops-manager">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <h4 class="form-title" style="margin: 0;">Journey Waypoints</h4>
+              <button type="button" id="clear-all-stops-btn" class="button button-sm button-secondary" style="font-size: 0.76rem; padding: 4px 10px;" title="Remove all stops and start clean">🗑️ Clear All</button>
+            </div>
+            <div class="stops-list" id="route-stops-list">
+              <!-- Rendered dynamically -->
+            </div>
+
+            
+            <div class="add-stop-row">
+              <input type="text" id="new-stop-input" placeholder="Enter city or waypoint (e.g. Surat, Lonavala)...">
+              <button type="button" id="add-stop-btn" class="button button-sm button-gold">＋ Add Stop</button>
+            </div>
+
+            <div class="route-options-row">
+              <div class="form-group sm">
+                <label>Mode:</label>
+                <select id="route-mode-select" class="form-select sm">
+                  <option value="car" selected>🚗 Car / Taxi</option>
+                  <option value="bike">🏍️ Motorcycle</option>
+                  <option value="train">🚆 Railways</option>
+                  <option value="bus">🚌 Volvo Bus</option>
+                </select>
+              </div>
+
+              <div class="form-group sm">
+                <label>Optimization:</label>
+                <select id="route-pref-select" class="form-select sm">
+                  <option value="scenic" selected>Scenic Vista</option>
+                  <option value="fastest">Fastest Highway</option>
+                  <option value="safest">Safest (Checkpoints)</option>
+                  <option value="cheapest">Cheapest (Low Toll)</option>
+                </select>
+              </div>
+
+              <button type="button" id="recalc-route-btn" class="button button-primary button-sm">Recalculate Route</button>
+            </div>
+          </div>
+
+          <!-- Right: Calculated Route Summary & Segment Cards -->
+          <div class="route-summary-panel">
+            <div class="route-metrics-bar">
+              <div class="metric-box">
+                <small>Total Distance</small>
+                <strong id="route-total-km">640 km</strong>
+              </div>
+              <div class="metric-box">
+                <small>Total Driving Time</small>
+                <strong id="route-total-hrs">9.8 hrs</strong>
+              </div>
+              <div class="metric-box">
+                <small>Stops</small>
+                <strong id="route-total-stops">5 Cities</strong>
+              </div>
+              <div class="metric-box">
+                <small>Recommended Trip</small>
+                <strong id="route-recommended-days">5 Days</strong>
+              </div>
+            </div>
+
+            <!-- Segment breakdown list -->
+            <div class="segments-container" id="route-segments-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NEAR YOUR ROUTE DETOUR PANEL -->
+    <section class="section-wrap detour-section" id="detour-panel">
+      <div class="section-header text-center">
+        <span class="section-eyebrow">SMART CORRIDOR AMENITIES</span>
+        <h2 class="section-title">“Near your route” detour recommendations</h2>
+        <p class="section-desc">Discover curated rest stops, traditional highway dhabas, EV charging hubs, and emergency posts strictly within your chosen detour limit along your multi-stop route.</p>
+      </div>
+
+      <div class="detour-container glass-panel">
+        <div class="detour-filter-row">
+          <div class="detour-categories" id="detour-cat-group">
+            <button class="det-cat-btn active" data-cat="all">All Amenities</button>
+            <button class="det-cat-btn" data-cat="hotel">🏨 Hotels & Motels</button>
+            <button class="det-cat-btn" data-cat="restaurant">🍽️ Dhabas & Food</button>
+            <button class="det-cat-btn" data-cat="police">👮 Highway Police & Safety</button>
+            <button class="det-cat-btn" data-cat="hospital">🏥 24x7 Trauma Care</button>
+            <button class="det-cat-btn" data-cat="ev_charging">⚡ Fast EV Chargers</button>
+            <button class="det-cat-btn" data-cat="petrol">⛽ Fuel & Tyre Air</button>
+          </div>
+
+          <div class="detour-radius-group">
+            <span class="label">Detour Limit:</span>
+            <button class="det-rad-btn" data-detour="5">5 km</button>
+            <button class="det-rad-btn active" data-detour="10">10 km</button>
+            <button class="det-rad-btn" data-detour="20">20 km</button>
+          </div>
+        </div>
+
+        <div class="detour-results-grid" id="detour-results-grid">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TOURIST SAFETY HUB -->
+    <section class="section-wrap safety-hub-section" id="safety">
+      <div class="safety-hub-banner">
+        <div class="safety-banner-content">
+          <span class="safety-pill-badge">🚨 NATIONAL 112 ERSS STANDARD COMPLIANT</span>
+          <h2 class="safety-hero-headline">Tourist Safety First</h2>
+          <p class="safety-hero-lead">Travel with absolute confidence. Integrated with India's 24x7 emergency helplines, WhatsApp live GPS distress beacon, offline tourist passes, and localized tourist police desks.</p>
+          <div class="safety-disclaimer-notice">
+            <small>⚠️ <strong>Important Safety Protocol:</strong> Automated dispatch features on this portal operate in <em>Prototype / Demo Simulation Mode</em> for SIH hackathon demonstration. Real emergencies dial <strong>112</strong> directly and share location with your chosen ICE contacts.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency Hotline Cards -->
+      <div class="emergency-cards-grid">
+        <div class="em-card em-card-primary">
+          <div class="em-card-icon">🚨</div>
+          <div class="em-card-body">
+            <h3>National All-Emergency</h3>
+            <p>Police, Fire & Medical Emergency Response</p>
+            <a href="tel:112" class="em-btn-call">☎ Call 112</a>
+          </div>
+        </div>
+
+        <div class="em-card">
+          <div class="em-card-icon">🇮🇳</div>
+          <div class="em-card-body">
+            <h3>Ministry of Tourism Helpline</h3>
+            <p>24x7 Multi-lingual Tourist Support (12 Languages)</p>
+            <a href="tel:1363" class="em-btn-call">☎ Call 1363 / 1800-11-1363</a>
+          </div>
+        </div>
+
+        <div class="em-card">
+          <div class="em-card-icon">👩</div>
+          <div class="em-card-body">
+            <h3>All-India Women Helpline</h3>
+            <p>24x7 Women Safety & Anti-Harassment Patrol</p>
+            <a href="tel:1091" class="em-btn-call">☎ Call 1091</a>
+          </div>
+        </div>
+
+        <div class="em-card">
+          <div class="em-card-icon">🛣️</div>
+          <div class="em-card-body">
+            <h3>National Highways Helpline</h3>
+            <p>NHAI Expressway Emergency & Roadside Crane</p>
+            <a href="tel:1033" class="em-btn-call">☎ Call 1033</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Safety Features Interactive Grid -->
+      <div class="safety-tools-grid">
+        <!-- Tool 1: Instant SOS Trigger Modal -->
+        <div class="safety-tool-card glass-panel">
+          <div class="tool-icon">🚨</div>
+          <h3>1-Touch Tourist SOS Beacon</h3>
+          <p>Launches audio deterrent siren, visual screen strobe, coordinates dispatch simulator, and logs incident ID.</p>
+          <button class="button button-danger full-width" onclick="openSosModal('tab-trigger')">Launch SOS Hub</button>
+        </div>
+
+        <!-- Tool 2: WhatsApp & SMS Distress Composer -->
+        <div class="safety-tool-card glass-panel">
+          <div class="tool-icon">💬</div>
+          <h3>WhatsApp / SMS GPS Distress Alert</h3>
+          <p>Instantly pre-composes an urgent emergency distress message with your live Google Maps coordinates to family & ICE contacts.</p>
+          <button class="button button-wa full-width" id="wa-broadcast-btn">Broadcast Live Location</button>
+        </div>
+
+        <!-- Tool 3: Offline Tourist Safety Pass -->
+        <div class="safety-tool-card glass-panel">
+          <div class="tool-icon">🪪</div>
+          <h3>Offline Tourist Safety Pass</h3>
+          <p>Encrypted local storage of blood group, passport/visa, emergency ICE contacts, insurance policy, and medical notes accessible without internet.</p>
+          <button class="button button-primary full-width" onclick="openSosModal('tab-pass')">View / Edit Safety Pass</button>
+        </div>
+
+        <!-- Tool 4: Safety Check-in Timer -->
+        <div class="safety-tool-card glass-panel">
+          <div class="tool-icon">⏱️</div>
+          <h3>Safety Check-in Timer</h3>
+          <p>Set a periodic 30m / 1h / 2h safety timer during solo walks or taxi rides. If unconfirmed, prompts instant emergency sharing.</p>
+          <div class="checkin-controls">
+            <button class="button button-sm button-secondary" onclick="startSafetyCheckinTimer(30)">30 Min</button>
+            <button class="button button-sm button-secondary" onclick="startSafetyCheckinTimer(60)">1 Hour</button>
+            <button class="button button-sm button-secondary" onclick="startSafetyCheckinTimer(120)">2 Hours</button>
+          </div>
+          <span id="checkin-timer-display" class="checkin-status-text">Timer inactive</span>
+        </div>
+      </div>
+
+      <!-- Safety Advisory & Cultural Etiquette Tabs -->
+      <div class="safety-advisory-box glass-panel">
+        <h3 class="advisory-title">India Travel Advisory & Cultural Etiquette</h3>
+        <div class="advisory-grid">
+          <div class="adv-item">
+            <strong>🏔️ High Altitude Precautions (Ladakh / Sikkim)</strong>
+            <p>Mandatory 48-hour acclimatization in Leh (3,500m) before crossing Khardung La. Stay hydrated with garlic soup and carry portable oxygen canisters.</p>
+          </div>
+          <div class="adv-item">
+            <strong>🛕 Cultural & Temple Etiquette</strong>
+            <p>Remove footwear at temple entrances. Dress respectfully covering shoulders and knees. Seek permission before photographing religious ceremonies or sadhus.</p>
+          </div>
+          <div class="adv-item">
+            <strong>🚕 Verified Transport & Scam Prevention</strong>
+            <p>Always use prepaid taxi booths at airports/railways or verified app cabs. Insist on meter or fixed government rates. Verify guide licenses with Ministry badges.</p>
+          </div>
+          <div class="adv-item">
+            <strong>🌊 Monsoon & Coastal Safety (Goa / Kerala)</strong>
+            <p>Observe red safety flags on beaches. Do not enter the sea during monsoon (June–Sept). Use certified lifejackets for all watersports and boat rides.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING EMERGENCY SOS TRIGGER -->
+  <div class="floating-sos-wrap" id="floating-sos-wrap">
+    <button class="floating-sos-button" id="floating-sos-btn" aria-label="Activate Emergency SOS System">
+      <span class="sos-pulse-ring"></span>
+      <span class="sos-icon">🚨</span>
+      <span class="sos-label">SOS</span>
+    </button>
+  </div>
+
+  <!-- VISUAL STROBE OVERLAY -->
+  <div id="strobe-overlay" class="strobe-overlay hidden">
+    <div class="strobe-modal-box">
+      <div class="strobe-badge">🚨 EMERGENCY VISUAL BEACON ACTIVE</div>
+      <p>High-contrast flashing screen to signal rescue units and attract nearby crowd.</p>
+      <button id="strobe-off-btn" class="button button-danger">Turn Off Strobe Beacon</button>
+    </div>
+  </div>
+
+  <!-- EMERGENCY SOS HUB MODAL -->
+  <div id="sos-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sos-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-badge-row">
+            <span class="badge-danger">🚨 TOURIST EMERGENCY GRID</span>
+            <span id="gps-status-badge" class="badge-info">📍 Acquiring GPS...</span>
+          </div>
+          <h2 id="sos-modal-title">Bharat Yatra Emergency SOS Hub</h2>
+        </div>
+        <button class="modal-close-btn" id="sos-modal-close" aria-label="Close SOS Dialog">&times;</button>
+      </div>
+
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="tab-trigger">🚨 Instant SOS Dispatch</button>
+        <button class="tab-btn" data-tab="tab-services">📞 Regional Helplines</button>
+        <button class="tab-btn" data-tab="tab-deterrents">🔊 Siren & Strobe</button>
+        <button class="tab-btn" data-tab="tab-pass">🪪 Safety Pass & ICE</button>
+        <button class="tab-btn" data-tab="tab-embassies">🏛️ Embassies</button>
+      </div>
+
+      <!-- Tab 1: Instant SOS & Live Dispatch Tracker -->
+      <div id="tab-trigger" class="tab-pane active">
+        <div class="sos-category-wrap">
+          <label class="form-title">Select Emergency Nature:</label>
+          <div class="category-chips">
+            <button class="cat-chip active" data-type="MEDICAL">🏥 Medical Emergency</button>
+            <button class="cat-chip" data-type="HARASSMENT">🛡️ Women Safety / Harassment</button>
+            <button class="cat-chip" data-type="POLICE">👮 Threat / Crime / Theft</button>
+            <button class="cat-chip" data-type="STRANDED">🏔️ Lost / Stranded Remote</button>
+            <button class="cat-chip" data-type="ACCIDENT">🚗 Highway Accident</button>
+          </div>
+        </div>
+
+        <div class="trigger-zone" id="trigger-zone">
+          <div class="countdown-circle hidden" id="countdown-wrap">
+            <span id="countdown-number">3</span>
+            <small>Seconds to Auto-Dispatch</small>
+          </div>
+
+          <button id="main-sos-trigger" class="sos-big-btn">
+            <span class="sos-big-icon">🚨</span>
+            <span class="sos-big-text">TRIGGER TOURIST SOS BEACON</span>
+            <small class="sos-subtext">Click to start 3s emergency broadcast</small>
+          </button>
+
+          <div class="countdown-actions hidden" id="countdown-actions">
+            <button id="instant-dispatch-btn" class="button button-danger">Instant Dispatch Now</button>
+            <button id="cancel-countdown-btn" class="button button-secondary">Cancel SOS</button>
+          </div>
+        </div>
+
+        <div class="location-banner">
+          <div class="loc-details">
+            <span class="loc-title">📍 Detected GPS Coordinates:</span>
+            <span id="current-location-text" class="loc-coords">Locating device satellites...</span>
+          </div>
+          <button id="refresh-gps-btn" class="loc-refresh-btn">↻ Refresh GPS</button>
+        </div>
+
+        <!-- Active Incident Live Tracker Panel -->
+        <div id="active-incident-panel" class="incident-panel hidden">
+          <div class="incident-header">
+            <div class="live-indicator">
+              <span class="live-pulsing-dot"></span>
+              <strong>112 ERSS SIMULATION ACTIVE</strong>
+            </div>
+            <span id="incident-id-badge" class="incident-id">SOS-2026-0000</span>
+          </div>
+
+          <div class="incident-grid">
+            <div class="incident-stat">
+              <small>Assigned Unit</small>
+              <strong id="inc-unit">Tourist Police Rapid Unit #14</strong>
+            </div>
+            <div class="incident-stat">
+              <small>Estimated Arrival</small>
+              <strong id="inc-eta" class="highlight-text">4 Minutes</strong>
+            </div>
+            <div class="incident-stat">
+              <small>Designated Trauma Hospital</small>
+              <strong id="inc-hospital">District Apex Hospital</strong>
+            </div>
+            <div class="incident-stat">
+              <small>Status</small>
+              <strong id="inc-status" class="status-active">PATROL DISPATCHED</strong>
+            </div>
+          </div>
+
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="inc-progress-bar" style="width: 35%;"></div>
+          </div>
+          <p id="inc-message" class="incident-feed-msg">Emergency beacon logged. First responders dispatched with active sirens.</p>
+
+          <div class="incident-actions">
+            <button id="resolve-sos-btn" class="button button-secondary">✓ Mark Safe & Close Incident</button>
+            <button id="inc-share-wa" class="button button-wa">💬 Send Live Updates to ICE</button>
+          </div>
+        </div>
+
+        <div class="quick-sos-actions">
+          <a class="quick-action-btn btn-call-112" href="tel:112">
+            <span>☎</span>
+            <div>
+              <b>Call 112</b>
+              <small>All Emergency Grid</small>
+            </div>
+          </a>
+          <button class="quick-action-btn btn-wa-sos" id="quick-wa-sos">
+            <span>💬</span>
+            <div>
+              <b>WhatsApp Alert</b>
+              <small>Send Live GPS Link</small>
+            </div>
+          </button>
+          <button class="quick-action-btn btn-siren-quick" id="quick-siren-toggle">
+            <span>🔊</span>
+            <div>
+              <b id="quick-siren-label">Sound Siren</b>
+              <small>Audio Alarm</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Regional Directory -->
+      <div id="tab-services" class="tab-pane hidden">
+        <div class="services-filter-row">
+          <label>Select Destination Region:
+            <select id="services-city-select" class="form-select sm">
+              <option value="jaipur">Jaipur (Rajasthan)</option>
+              <option value="goa">Goa</option>
+              <option value="munnar">Munnar (Kerala)</option>
+              <option value="varanasi">Varanasi (Uttar Pradesh)</option>
+              <option value="leh">Leh-Ladakh</option>
+              <option value="hampi">Hampi (Karnataka)</option>
+              <option value="udaipur">Udaipur (Rajasthan)</option>
+              <option value="rishikesh">Rishikesh (Uttarakhand)</option>
+              <option value="amritsar">Amritsar (Punjab)</option>
+              <option value="darjeeling">Darjeeling (West Bengal)</option>
+              <option value="agra">Agra (Uttar Pradesh)</option>
+              <option value="andaman">Andaman Islands</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="local-directory-box" id="local-directory-content">
+          <!-- Populated dynamically via JS -->
+        </div>
+
+        <h3 class="directory-section-title">National 24x7 Emergency Numbers</h3>
+        <div class="national-helplines-grid" id="national-helplines-grid">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+
+      <!-- Tab 3: Deterrents (Siren & Strobe) -->
+      <div id="tab-deterrents" class="tab-pane hidden">
+        <div class="deterrents-grid">
+          <div class="deterrent-card">
+            <div class="det-icon">🔊</div>
+            <h3>Loud Dual-Tone Audio Siren</h3>
+            <p>Generates a high-decibel alternating frequency tone via Web Audio API through your device speakers to deter potential threats and draw crowd attention.</p>
+            <button id="siren-toggle-main" class="button button-danger">▶ Start Audio Siren</button>
+          </div>
+
+          <div class="deterrent-card">
+            <div class="det-icon">⚡</div>
+            <h3>High-Frequency Visual Screen Strobe</h3>
+            <p>Flashes high-contrast red & white strobe light at full device brightness to signal search & rescue teams in zero-visibility conditions.</p>
+            <button id="strobe-toggle-main" class="button button-danger">⚡ Start Screen Strobe</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 4: Offline Tourist Safety Pass -->
+      <div id="tab-pass" class="tab-pane hidden">
+        <div class="pass-container">
+          <div class="pass-card" id="printable-safety-pass">
+            <div class="pass-header">
+              <div>
+                <span class="pass-brand">BHARAT YATRA · OFFICIAL TOURIST SAFETY PASS</span>
+                <h4>Traveler Emergency & Medical Record</h4>
+              </div>
+              <div class="pass-qr">
+                <svg width="55" height="55" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"></path></svg>
+              </div>
+            </div>
+
+            <div class="pass-form-grid">
+              <label>
+                Traveler Name
+                <input type="text" id="pass-name" value="Aarav Sharma" placeholder="Full Legal Name">
+              </label>
+              <label>
+                Nationality
+                <input type="text" id="pass-nationality" value="Indian" placeholder="Nationality">
+              </label>
+              <label>
+                Blood Group
+                <select id="pass-blood">
+                  <option value="O+">O Positive (O+)</option>
+                  <option value="O-">O Negative (O-)</option>
+                  <option value="A+">A Positive (A+)</option>
+                  <option value="A-">A Negative (A-)</option>
+                  <option value="B+">B Positive (B+)</option>
+                  <option value="B-">B Negative (B-)</option>
+                  <option value="AB+">AB Positive (AB+)</option>
+                  <option value="AB-">AB Negative (AB-)</option>
+                </select>
+              </label>
+              <label>
+                Primary ICE Contact
+                <input type="tel" id="pass-ice-phone" value="+91 98765 43210" placeholder="+91 Primary Emergency Phone">
+              </label>
+              <label>
+                Secondary Emergency Contact
+                <input type="tel" id="pass-ice-phone-2" value="+91 98111 22334" placeholder="+91 Secondary Phone">
+              </label>
+              <label>
+                Passport / ID / Visa (Optional)
+                <input type="text" id="pass-passport" value="Z1234567" placeholder="Passport or Govt ID">
+              </label>
+              <label>
+                Hotel / Base Accommodation
+                <input type="text" id="pass-hotel" value="Samode Haveli, Gangapole, Jaipur" placeholder="Hotel Name & Full Address">
+              </label>
+              <label>
+                Travel Insurance Policy & Provider
+                <input type="text" id="pass-insurance" value="TATA AIG Travel Guard #TAG-899120" placeholder="Insurance Policy No.">
+              </label>
+              <label class="full-width">
+                Allergies & Vital Medical Notes
+                <input type="text" id="pass-notes" value="Penicillin Allergy; Carries Asthalin Inhaler" placeholder="Medications, conditions, allergies">
+              </label>
+            </div>
+
+            <!-- Essential Emergency Hindi/English Phrases -->
+            <div class="emergency-phrases-box">
+              <h5>Essential Emergency Phrases (Hindi & English)</h5>
+              <div class="phrases-grid">
+                <div><strong>मदद कीजिए! (Madad kijiye!)</strong> — Please help me!</div>
+                <div><strong>डॉक्टर को बुलाइए! (Doctor ko bulaiye!)</strong> — Call a doctor!</div>
+                <div><strong>पुलिस स्टेशन कहाँ है? (Police station kahan hai?)</strong> — Where is the police station?</div>
+                <div><strong>मुझे अस्पताल जाना है। (Mujhe aspatal jana hai.)</strong> — I need to go to hospital.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pass-actions">
+            <button id="save-pass-btn" class="button button-gold">💾 Save to Device (Offline)</button>
+            <button id="print-pass-btn" class="button button-outline">🖨️ Print / Save Emergency PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 5: Embassies & Consulates -->
+      <div id="tab-embassies" class="tab-pane hidden">
+        <h4 class="form-title">Consular & Diplomatic Assistance for International Tourists</h4>
+        <p class="section-desc">Direct 24x7 emergency contacts for international traveler assistance in India.</p>
+        <div class="embassies-list" id="embassies-list-container">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED TRIPS OFFCANVAS DRAWER -->
+  <div id="saved-trips-drawer" class="drawer-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h3 id="drawer-title">💼 My Saved Trips & Bookings</h3>
+        <button id="close-drawer-btn" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="drawer-body" id="saved-trips-body">
+        <p class="empty-state-text">No trips saved yet. Generate an itinerary and click "Save Trip" to access your plans anytime offline.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- GUIDE BOOKING MODAL -->
+  <div id="guide-booking-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title">
+    <div class="modal-card sm">
+      <div class="modal-header">
+        <div>
+          <span class="pill-badge pill-gold">VERIFIED GUIDE BOOKING</span>
+          <h3 id="guide-modal-title">Request Guide Booking</h3>
+        </div>
+        <button class="modal-close-btn" id="close-guide-booking-btn">&times;</button>
+      </div>
+      <form id="guide-booking-form" class="guide-form-body">
+        <div class="guide-modal-profile" id="guide-modal-profile-header">
+          <!-- Injected via JS -->
+        </div>
+        <div class="form-group">
+          <label>Tour Date</label>
+          <input type="date" id="guide-book-date" required>
+        </div>
+        <div class="form-group">
+          <label>Tour Duration</label>
+          <select id="guide-book-duration" class="form-select">
+            <option value="half-day">Half Day (4 Hours)</option>
+            <option value="full-day" selected>Full Day (8 Hours)</option>
+            <option value="multi-day">Multi-Day Tour (2 Days)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Group Size</label>
+          <input type="number" id="guide-book-group" min="1" max="20" value="2">
+        </div>
+        <div class="form-group">
+          <label>Special Requests or Language Preference</label>
+          <input type="text" id="guide-book-notes" placeholder="e.g. Photography trail, architecture focus">
+        </div>
+        <button type="submit" class="button button-gold full-width">Confirm Booking Request</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DESTINATION DETAIL & LOCATION MODAL -->
+  <div id="dest-detail-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="dest-modal-title">
+    <div class="modal-card dest-modal-card">
+      <div class="dest-modal-banner" id="dest-modal-banner">
+        <div class="dest-modal-banner-overlay"></div>
+        <button class="dest-modal-close-btn" id="close-dest-modal-btn" aria-label="Close modal">&times;</button>
+        <div class="dest-modal-banner-content" id="dest-modal-banner-content">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+      <div class="dest-modal-body" id="dest-modal-body">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-col brand-col">
+        <a class="brand" href="#home">
+          <span class="brand-symbol"></span>
+          <div class="brand-text">
+            <span class="brand-main">भारत <span>Yatra</span></span>
+            <span class="brand-tagline">Smart Tourism Assistant</span>
+          </div>
+        </a>
+        <p class="footer-mission">Empowering domestic and international travelers to explore India safely, authentically, and responsibly. Built for Smart India Hackathon Problem Statement 26204.</p>
+      </div>
+
+      <div class="footer-col">
+        <h4>Core Journey</h4>
+        <ul>
+          <li><a href="#stays-block">Stay · Heritage Stays</a></li>
+          <li><a href="#planner">Plan · AI Itinerary Engine</a></li>
+          <li><a href="#travel-block">Travel · Highway Routes</a></li>
+          <li><a href="#experiences-block">Explore · Local Experiences</a></li>
+          <li><a href="#safety">Stay Safe · 24x7 SOS Hub</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>Popular Circuits</h4>
+        <ul>
+          <li><a href="#discover" onclick="loadDestinationIntoPlanner('jaipur')">Jaipur & Shekhawati</a></li>
+          <li><a href="#discover" onclick="loadDestinationIntoPlanner('varanasi')">Varanasi & Sarnath</a></li>
+          <li><a href="#discover" onclick="loadDestinationIntoPlanner('munnar')">Munnar & Western Ghats</a></li>
+          <li><a href="#discover" onclick="loadDestinationIntoPlanner('leh')">Leh-Ladakh & Pangong</a></li>
+          <li><a href="#discover" onclick="loadDestinationIntoPlanner('hampi')">Hampi UNESCO Ruins</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h4>National Helplines</h4>
+        <ul class="helpline-footer-list">
+          <li><strong>🚨 112</strong> — National All-Emergency</li>
+          <li><strong>🇮🇳 1363</strong> — Tourist Support (12 Lang)</li>
+          <li><strong>👩 1091</strong> — Women Safety Helpline</li>
+          <li><strong>🛣️ 1033</strong> — Highway Expressway SOS</li>
+          <li><strong>🚆 139</strong> — Railway Transit Security</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>© 2026 Bharat Yatra · Built with ❤️ for Smart India Hackathon · Powered by MapLibre & OpenStreetMap</p>
+      <p class="disclaimer-text">Demo prototype for SIH evaluation. All emergency services comply with official Government of India 112 ERSS guidelines.</p>
+    </div>
+  </footer>
+
+  <!-- Application JavaScript -->
+  <script src="app.js"></script>
+</body>
+</html>
+
+
